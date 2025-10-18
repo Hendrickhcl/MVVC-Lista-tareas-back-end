@@ -1,62 +1,52 @@
+// src/tasks/tasks.controller.ts
 import {
   Controller,
   Get,
   Post,
-  Put,
-  Delete,
   Body,
+  Patch,
+  Put,
   Param,
+  Delete,
   UseGuards,
-  Request,
 } from '@nestjs/common';
-import { AuthGuard } from '@nestjs/passport';
 import { TasksService } from './tasks.service';
+import { CreateTaskDto } from './dto/create-task.dto';
+import { UpdateTaskDto } from './dto/update-task.dto';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 
 @Controller('tasks')
-@UseGuards(AuthGuard('jwt'))
+@UseGuards(JwtAuthGuard) // Requiere autenticación JWT
 export class TasksController {
-  constructor(private tasksService: TasksService) { }
+  constructor(private readonly tasksService: TasksService) { }
+
+  @Post()
+  create(@Body() createTaskDto: CreateTaskDto) {
+    return this.tasksService.create(createTaskDto);
+  }
 
   @Get()
-  async getAllTasks(@Request() req) {
-    return this.tasksService.getAllTasks(req.user.userId);
+  findAll() {
+    return this.tasksService.findAll();
   }
 
   @Get(':id')
-  async getTask(@Param('id') id: string, @Request() req) {
-    return this.tasksService.getTask(id, req.user.userId);
-  }
-
-  @Post()
-  async createTask(
-    @Body() body: { title: string; description: string; completed: boolean },
-    @Request() req,
-  ) {
-    return this.tasksService.createTask(
-      req.user.userId,
-      body.title,
-      body.description,
-      body.completed,
-    );
+  findOne(@Param('id') id: string) {
+    return this.tasksService.findOne(+id);
   }
 
   @Put(':id')
-  async updateTask(
-    @Param('id') id: string,
-    @Body() body: { title: string; description: string; completed: boolean },
-    @Request() req,
-  ) {
-    return this.tasksService.updateTask(
-      id,
-      req.user.userId,
-      body.title,
-      body.description,
-      body.completed,
-    );
+  update(@Param('id') id: string, @Body() updateTaskDto: UpdateTaskDto) {
+    return this.tasksService.update(+id, updateTaskDto);
+  }
+
+  @Patch(':id')
+  partialUpdate(@Param('id') id: string, @Body() updateTaskDto: UpdateTaskDto) {
+    return this.tasksService.update(+id, updateTaskDto);
   }
 
   @Delete(':id')
-  async deleteTask(@Param('id') id: string, @Request() req) {
-    return this.tasksService.deleteTask(id, req.user.userId);
+  remove(@Param('id') id: string) {
+    return this.tasksService.remove(+id);
   }
 }

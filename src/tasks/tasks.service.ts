@@ -1,70 +1,49 @@
+// src/tasks/tasks.service.ts
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { TaskEntity } from './task.entity';
+import { CreateTaskDto } from './dto/create-task.dto';
+import { UpdateTaskDto } from './dto/update-task.dto';
+import { Task } from './entities/task.entity';
 
 @Injectable()
 export class TasksService {
   constructor(
-    @InjectRepository(TaskEntity)
-    private taskRepository: Repository<TaskEntity>,
+    @InjectRepository(Task)
+    private taskRepository: Repository<Task>,
   ) { }
 
-  async getAllTasks(userId: string): Promise<TaskEntity[]> {
-    return this.taskRepository.find({
-      where: { userId },
+  async create(createTaskDto: CreateTaskDto): Promise<Task> {
+    const task = this.taskRepository.create(createTaskDto);
+    return await this.taskRepository.save(task);
+  }
+
+  async findAll(): Promise<Task[]> {
+    return await this.taskRepository.find({
       order: { createdAt: 'DESC' },
     });
   }
 
-  async getTask(id: string, userId: string): Promise<TaskEntity> {
-    const task = await this.taskRepository.findOne({
-      where: { id, userId },
-    });
-
+  async findOne(id: number): Promise<Task> {
+    const task = await this.taskRepository.findOne({ where: { id } });
     if (!task) {
-      throw new NotFoundException('Task not found');
+      throw new NotFoundException(`Tarea con ID ${id} no encontrada`);
     }
-
     return task;
   }
 
-  async createTask(
-    userId: string,
-    title: string,
-    description: string,
-    completed: boolean,
-  ): Promise<TaskEntity> {
-    const task = this.taskRepository.create({
-      userId,
-      title,
-      description,
-      completed: completed || false,
-    });
+  async update(id: number, updateTaskDto: UpdateTaskDto): Promise<Task> {
+    const task = await this.findOne(id);
 
-    return this.taskRepository.save(task);
+    // Actualizar campos
+    Object.assign(task, updateTaskDto);
+
+    return await this.taskRepository.save(task);
   }
 
-  async updateTask(
-    id: string,
-    userId: string,
-    title: string,
-    description: string,
-    completed: boolean,
-  ): Promise<TaskEntity> {
-    const task = await this.getTask(id, userId);
-
-    task.title = title;
-    task.description = description;
-    task.completed = completed;
-
-    return this.taskRepository.save(task);
-  }
-
-  async deleteTask(id: string, userId: string): Promise<{ message: string }> {
-    const task = await this.getTask(id, userId);
+  async remove(id: number): Promise<{ message: string }> {
+    const task = await this.findOne(id);
     await this.taskRepository.remove(task);
-
-    return { message: 'Task deleted successfully' };
+    return { message: 'Tarea eliminada exitosamente' };
   }
 }

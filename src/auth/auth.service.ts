@@ -1,9 +1,12 @@
+// src/auth/auth.service.ts
 import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
-import { User } from './user.entity';
+import { User } from './entities/user.entity';
+import { LoginDto } from './dto/login.dto';
+import { RegisterDto } from './dto/register.dto';
 
 @Injectable()
 export class AuthService {
@@ -13,57 +16,51 @@ export class AuthService {
     private jwtService: JwtService,
   ) { }
 
-  async register(email: string, password: string) {
-    const existingUser = await this.userRepository.findOne({
-      where: { email }
+  async login(loginDto: LoginDto) {
+    const user = await this.userRepository.findOne({
+      where: { username: loginDto.username },
     });
 
-    if (existingUser) {
-      throw new UnauthorizedException('User already exists');
+    if (!user || !(await bcrypt.compare(loginDto.password, user.password))) {
+      throw new UnauthorizedException('Credenciales inválidas');
     }
 
-    const hashedPassword = await bcrypt.hash(password, 10);
+    const payload = { sub: user.id, username: user.username };
+    const token = this.jwtService.sign(payload);
+
+    return {
+      token,
+      message: 'Login exitoso',
+      user: {
+        id: user.id,
+        username: user.username,
+        email: user.email,
+      },
+    };
+  }
+
+  async register(registerDto: RegisterDto) {
+    const hashedPassword = await bcrypt.hash(registerDto.password, 10);
 
     const user = this.userRepository.create({
-      email,
+      username: registerDto.username,
+      email: registerDto.email,
       password: hashedPassword,
     });
 
     await this.userRepository.save(user);
 
-    return { message: 'User registered successfully', userId: user.id };
-  }
+    const payload = { sub: user.id, username: user.username };
+    const token = this.jwtService.sign(payload);
 
-  async login(email: string, password: string) {
-    const user = await this.userRepository.findOne({
-      where: { email }
-    });
-
-    if (!user) {
-      throw new UnauthorizedException('Invalid credentials');
-    }
-
-    const isPasswordValid = await bcrypt.compare(password, user.password);
-    if (!isPasswordValid) {
-      throw new UnauthorizedException('Invalid credentials');
-    }
-
-    const payload = { sub: user.id, email: user.email };
     return {
-      access_token: this.jwtService.sign(payload),
+      token,
+      message: 'Registro exitoso',
+      user: {
+        id: user.id,
+        username: user.username,
+        email: user.email,
+      },
     };
-  }
-
-  async validateUser(userId: string): Promise<any> {
-    const user = await this.userRepository.findOne({
-      where: { id: userId }
-    });
-
-    if (!user) {
-      return null;
-    }
-
-    const { password, ...result } = user;
-    return result;
   }
 }
