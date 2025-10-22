@@ -13,7 +13,7 @@ import { JwtStrategy } from './strategies/jwt.strategy';
     TypeOrmModule.forFeature([User]),
     PassportModule,
     JwtModule.register({
-      secret: '123456', // Cambiar en producción
+      secret: '123456',
       signOptions: { expiresIn: '24h' },
     }),
   ],

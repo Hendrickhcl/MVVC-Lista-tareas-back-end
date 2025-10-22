@@ -9,14 +9,14 @@ import { TasksModule } from './tasks/tasks.module';
   imports: [
     ConfigModule.forRoot(),
     TypeOrmModule.forRoot({
-      type: 'postgres', // o 'mysql', 'sqlite', etc.
+      type: 'postgres',
       host: 'localhost',
       port: 5432,
       username: 'postgres',
       password: 'postgres',
       database: 'task2',
       entities: [__dirname + '/**/*.entity{.ts,.js}'],
-      synchronize: true, // Solo para desarrollo, en producción usar migraciones
+      synchronize: true,
       logging: true,
     }),
     AuthModule,

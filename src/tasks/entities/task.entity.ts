@@ -1,5 +1,14 @@
 // src/tasks/entities/task.entity.ts
-import { Entity, Column, PrimaryGeneratedColumn, CreateDateColumn, UpdateDateColumn } from 'typeorm';
+import {
+  Entity,
+  Column,
+  PrimaryGeneratedColumn,
+  CreateDateColumn,
+  UpdateDateColumn,
+  ManyToOne,
+  JoinColumn
+} from 'typeorm';
+import { User } from '../../auth/entities/user.entity';
 
 @Entity('tasks')
 export class Task {
@@ -31,6 +40,13 @@ export class Task {
 
   @Column({ type: 'date', nullable: true })
   dueDate: Date;
+
+  @ManyToOne(() => User, { eager: false })
+  @JoinColumn({ name: 'userId' })
+  user: User;
+
+  @Column()
+  userId: number;
 
   @CreateDateColumn()
   createdAt: Date;
